@@ -1,0 +1,40 @@
+version: '3.9'
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+
+  producer:
+    build: .
+    command: node dist/src/main.js producer
+    environment:
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      PORT: 3000
+      QUEUE_MESSAGE_TTL_MS: 60000
+      IDEMPOTENCY_TTL_MS: 3600000
+    ports:
+      - '3000:3000'
+    depends_on:
+      - rabbitmq
+
+  consumer:
+    build: .
+    command: node dist/src/main.js consumer
+    environment:
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      QUEUE_MESSAGE_TTL_MS: 60000
+    depends_on:
+      - rabbitmq
+
+  telegram:
+    build: .
+    command: node dist/src/main.js telegram
+    environment:
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      QUEUE_MESSAGE_TTL_MS: 60000
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+    depends_on:
+      - rabbitmq
